@@ -1,0 +1,26 @@
+# docker compose -f docker/docker-compose.example.yml up
+
+services:
+  dots-tts:
+    image: ghcr.io/openttsgroup/dots-tts-open-tts:latest
+    container_name: dots-tts-open-tts
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./voices:/voices:ro
+      - ./cache:/root/.cache
+    environment:
+      # DOTS_MODEL: "rednote-hilab/dots.tts-soar"   # or -base / -mf
+      # DOTS_DTYPE: "bfloat16"
+      LOG_LEVEL: "info"
+      # CUDA image runs on GPU by default; uncomment to fall back to CPU:
+      # DOTS_DEVICE: "cpu"
+      # DOTS_DTYPE: "float32"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped

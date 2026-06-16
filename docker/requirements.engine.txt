@@ -1,0 +1,5 @@
+# dots.tts pulls all of its runtime dependencies (transformers, librosa,
+# WeTextProcessing, lingua-language-detector, torchdiffeq, soundfile, ...) via
+# `pip install /build/engine` in the Dockerfile, so no extra packages are
+# required here. Add engine-specific pins below only if a transitive dependency
+# needs to be constrained.
