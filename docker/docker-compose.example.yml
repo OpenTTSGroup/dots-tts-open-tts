@@ -10,7 +10,7 @@ services:
       - ./voices:/voices:ro
       - ./cache:/root/.cache
     environment:
-      # DOTS_MODEL: "rednote-hilab/dots.tts-soar"   # or -base / -mf
+      # DOTS_MODEL: "dots-studio/dots.tts-soar"   # or -base / -mf / fixed-step variants
       # DOTS_DTYPE: "bfloat16"
       LOG_LEVEL: "info"
       # CUDA image runs on GPU by default; uncomment to fall back to CPU:

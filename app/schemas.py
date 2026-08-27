@@ -95,10 +95,16 @@ class SpeechRequest(BaseModel):
         ),
     )
     num_steps: Optional[int] = Field(
-        default=None, ge=1, le=64, description="ODE / diffusion sampling steps."
+        default=None,
+        ge=1,
+        le=64,
+        description="ODE / diffusion sampling steps; omit to use the model contract.",
     )
     guidance_scale: Optional[float] = Field(
-        default=None, ge=0.0, le=10.0, description="Classifier-free guidance scale."
+        default=None,
+        ge=0.0,
+        le=10.0,
+        description="Classifier-free guidance scale; omit to use the model contract.",
     )
     speaker_scale: Optional[float] = Field(
         default=None,
@@ -107,7 +113,8 @@ class SpeechRequest(BaseModel):
         description="Scale applied to the reference speaker embedding.",
     )
     ode_method: Optional[str] = Field(
-        default=None, description='ODE solver method (e.g. "euler").'
+        default=None,
+        description='ODE solver method (e.g. "euler"); omit to use the model contract.',
     )
     normalize_text: Optional[bool] = Field(
         default=None,

@@ -2,7 +2,7 @@
 
 **English** · [中文](./README.zh.md)
 
-An [Open TTS](https://github.com/OpenTTSGroup/open-tts-spec)-compliant, OpenAI-compatible HTTP wrapper around [**dots.tts**](https://github.com/rednote-hilab/dots.tts) — a 2B-parameter fully-continuous autoregressive TTS system with a 48 kHz AudioVAE. It exposes zero-shot voice cloning, native chunked streaming, and a published multilingual tag list through a single FastAPI service.
+An [Open TTS](https://github.com/OpenTTSGroup/open-tts-spec)-compliant, OpenAI-compatible HTTP wrapper around [**dots.tts**](https://github.com/studio-dots-ai/dots.tts) — a 2B-parameter fully-continuous autoregressive TTS system with a 48 kHz AudioVAE. It exposes zero-shot voice cloning, native chunked streaming, and a published multilingual tag list through a single FastAPI service.
 
 ## Features
 
@@ -23,7 +23,7 @@ docker pull ghcr.io/openttsgroup/dots-tts-open-tts:latest
 docker run --rm --gpus all -p 8000:8000 \
   -v ./voices:/voices:ro \
   -v ./cache:/root/.cache \
-  -e DOTS_MODEL=rednote-hilab/dots.tts-soar \
+  -e DOTS_MODEL=dots-studio/dots.tts-soar \
   ghcr.io/openttsgroup/dots-tts-open-tts:latest
 ```
 
@@ -52,9 +52,13 @@ client.audio.speech.create(
 
 | `DOTS_MODEL` | Description | Suggested `num_steps` |
 |---|---|---|
-| `rednote-hilab/dots.tts-soar` (default) | Self-corrective-aligned; best cloning quality | `10`–`32` (default `10`) |
-| `rednote-hilab/dots.tts-base` | Pretrained base checkpoint | `10`–`32` |
-| `rednote-hilab/dots.tts-mf` | MeanFlow-distilled; fastest inference | `4` |
+| `dots-studio/dots.tts-soar` (default) | SOAR-aligned; best cloning quality | `10`–`32` (default `10`) |
+| `dots-studio/dots.tts-base` | Pretrained base checkpoint | `10`–`32` |
+| `dots-studio/dots.tts-mf` | MeanFlow-distilled | `4` |
+| `dots-studio/dots.tts-mf-2steps` | Fixed two-step sCM | Model-defined; do not override |
+| `dots-studio/dots.tts-mf-1step` | Fixed one-step MeanFlow | Model-defined; do not override |
+
+Fixed-step checkpoints reject incompatible `num_steps`, `guidance_scale`, or `ode_method` overrides. Leave the corresponding request fields and environment variables unset for those models.
 
 ## Configuration
 
@@ -62,16 +66,16 @@ All variables are optional; defaults shown.
 
 | Variable | Default | Description |
 |---|---|---|
-| `DOTS_MODEL` | `rednote-hilab/dots.tts-soar` | HF repo id or local path |
+| `DOTS_MODEL` | `dots-studio/dots.tts-soar` | HF repo id or local path |
 | `DOTS_DEVICE` | `auto` | `auto` / `cuda` / `cpu` |
 | `DOTS_CUDA_INDEX` | `0` | GPU index when multiple cards are present |
 | `DOTS_DTYPE` | `bfloat16` | `float16` / `bfloat16` / `float32` (inference precision) |
 | `DOTS_OPTIMIZE` | `false` | `torch.compile` warmup — faster steady state, slower cold start |
 | `DOTS_MAX_GENERATE_LENGTH` | `500` | Max total audio patch count (prompt + generated) |
-| `DOTS_NUM_STEPS` | `10` | Default ODE/diffusion sampling steps |
-| `DOTS_GUIDANCE_SCALE` | `1.2` | Default classifier-free guidance scale |
+| `DOTS_NUM_STEPS` | model default | Optional ODE/diffusion sampling-step override |
+| `DOTS_GUIDANCE_SCALE` | model default | Optional classifier-free guidance override |
 | `DOTS_SPEAKER_SCALE` | `1.5` | Default reference speaker-embedding scale |
-| `DOTS_ODE_METHOD` | `euler` | Default ODE solver method |
+| `DOTS_ODE_METHOD` | model default | Optional ODE solver override |
 | `VOICES_DIR` | `/voices` | Voice library mount path |
 | `DEFAULT_RESPONSE_FORMAT` | `mp3` | Default output format |
 | `MAX_INPUT_CHARS` | `8000` | Input text length cap (`413` over limit) |
@@ -107,10 +111,10 @@ Status legend for the tables below: **required** · **supported** (consumed) · 
 | `speed` | float | `1.0` | ignored | dots.tts has no speed control |
 | `instructions` | string | null | ignored | dots.tts has no instruct conditioning |
 | `language` | string | null | extension | Tag from `/v1/audio/languages` (e.g. `EN`, `ZH`, `口音:粤语`) or `auto_detect`; null leaves text untagged |
-| `num_steps` | int | `DOTS_NUM_STEPS` | extension | ODE/diffusion steps, `1..64` |
-| `guidance_scale` | float | `DOTS_GUIDANCE_SCALE` | extension | CFG scale, `0..10` |
+| `num_steps` | int | model default | extension | ODE/diffusion steps, `1..64`; request → env → model precedence |
+| `guidance_scale` | float | model default | extension | CFG scale, `0..10`; request → env → model precedence |
 | `speaker_scale` | float | `DOTS_SPEAKER_SCALE` | extension | Reference speaker-embedding scale, `0..10` |
-| `ode_method` | string | `DOTS_ODE_METHOD` | extension | ODE solver, e.g. `euler` |
+| `ode_method` | string | model default | extension | ODE solver; request → env → model precedence |
 | `normalize_text` | bool | `false` | extension | Run WeTextProcessing normalization first |
 | `template_name` | enum | `tts` | extension | `tts`/`instruction_tts`/`text_to_audio`/`tts_interleave` |
 
@@ -128,10 +132,10 @@ Status legend for the tables below: **required** · **supported** (consumed) · 
 | `speed` | float | `1.0` | ignored | dots.tts has no speed control |
 | `instructions` | string | null | ignored | dots.tts has no instruct conditioning |
 | `language` | string | null | extension | Same as `/v1/audio/speech` |
-| `num_steps` | int | `DOTS_NUM_STEPS` | extension | ODE/diffusion steps, `1..64` |
-| `guidance_scale` | float | `DOTS_GUIDANCE_SCALE` | extension | CFG scale, `0..10` |
+| `num_steps` | int | model default | extension | ODE/diffusion steps, `1..64`; request → env → model precedence |
+| `guidance_scale` | float | model default | extension | CFG scale, `0..10`; request → env → model precedence |
 | `speaker_scale` | float | `DOTS_SPEAKER_SCALE` | extension | Reference speaker-embedding scale, `0..10` |
-| `ode_method` | string | `DOTS_ODE_METHOD` | extension | ODE solver method |
+| `ode_method` | string | model default | extension | ODE solver; request → env → model precedence |
 | `normalize_text` | bool | `false` | extension | WeTextProcessing normalization |
 | `template_name` | string | `tts` | extension | Named generation template |
 

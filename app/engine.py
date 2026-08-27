@@ -241,7 +241,9 @@ class TTSEngine:
             "speaker_scale": (
                 speaker_scale if speaker_scale is not None else s.dots_speaker_scale
             ),
-            "ode_method": ode_method or s.dots_ode_method,
+            "ode_method": (
+                ode_method if ode_method is not None else s.dots_ode_method
+            ),
         }
 
     @staticmethod

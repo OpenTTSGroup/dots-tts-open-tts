@@ -7,8 +7,8 @@ from typing import Literal, Optional
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# dots.tts ships three checkpoints; the SCA model gives the best voice cloning.
-_DEFAULT_MODEL = "rednote-hilab/dots.tts-soar"
+# SOAR gives the best voice-cloning quality among the basic TTS checkpoints.
+_DEFAULT_MODEL = "dots-studio/dots.tts-soar"
 
 
 class Settings(BaseSettings):
@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # --- Engine (DOTS_* prefix) ----------------------------------------------
     dots_model: Optional[str] = Field(
         default=None,
-        description="HF repo id or local path; defaults to rednote-hilab/dots.tts-soar.",
+        description="HF repo id or local path; defaults to dots-studio/dots.tts-soar.",
     )
     dots_device: Literal["auto", "cuda", "cpu"] = "auto"
     dots_cuda_index: int = Field(default=0, ge=0)
@@ -36,11 +36,12 @@ class Settings(BaseSettings):
         description="Maximum total audio patch count (prompt + generated).",
     )
 
-    # Default generation parameters (overridable per-request).
-    dots_num_steps: int = Field(default=10, ge=1, le=64)
-    dots_guidance_scale: float = Field(default=1.2, ge=0.0, le=10.0)
+    # Optional generation overrides. Leaving these unset lets the checkpoint
+    # select its own sampling contract (required by fixed-step artifacts).
+    dots_num_steps: Optional[int] = Field(default=None, ge=1, le=64)
+    dots_guidance_scale: Optional[float] = Field(default=None, ge=0.0, le=10.0)
     dots_speaker_scale: float = Field(default=1.5, ge=0.0, le=10.0)
-    dots_ode_method: str = Field(default="euler")
+    dots_ode_method: Optional[str] = Field(default=None)
 
     # --- Service-level (no prefix) -------------------------------------------
     host: str = "0.0.0.0"
